@@ -1,0 +1,18 @@
+# Production pinned Modelfile for deterministic local agents, JSON & MCP tool calls
+# Build: ollama create ops-agent:14b-v1 -f Modelfile.agent
+FROM qwen2.5:14b-instruct-q4_K_M
+
+# Prevent silent truncation of system prompts, RAG context, and MCP tool schemas
+PARAMETER num_ctx 16384
+
+# Near-zero sampling randomness for structured JSON, SQL, and tool invocation
+PARAMETER temperature 0.0
+PARAMETER min_p 0.05
+
+# Keep repeat_penalty conservative (never >= 1.15 on JSON or code!)
+PARAMETER repeat_penalty 1.03
+
+# Hard token ceiling against runaway generation loops
+PARAMETER num_predict 2048
+
+SYSTEM """You are a precise, deterministic operations and engineering assistant. Follow tool schemas strictly, never fabricate data absent from context, and return concise verified answers."""

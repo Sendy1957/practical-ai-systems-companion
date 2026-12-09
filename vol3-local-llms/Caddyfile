@@ -1,0 +1,27 @@
+{$LOCAL_LLM_DOMAIN:localhost} {
+    # Protected OpenAI-compatible & Ollama API endpoint (Bearer Auth)
+    handle /api/* {
+        @unauthorized not header Authorization "Bearer {$LOCAL_LLM_API_TOKEN}"
+        respond @unauthorized "Unauthorized" 401
+
+        reverse_proxy ollama:11434 {
+            flush_interval -1
+        }
+    }
+
+    handle /v1/* {
+        @unauthorized not header Authorization "Bearer {$LOCAL_LLM_API_TOKEN}"
+        respond @unauthorized "Unauthorized" 401
+
+        reverse_proxy ollama:11434 {
+            flush_interval -1
+        }
+    }
+
+    # Offline Open WebUI frontend
+    handle {
+        reverse_proxy open-webui:8080 {
+            flush_interval -1
+        }
+    }
+}

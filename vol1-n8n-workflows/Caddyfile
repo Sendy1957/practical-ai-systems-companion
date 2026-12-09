@@ -1,0 +1,6 @@
+{$DOMAIN:localhost} {
+    encode gzip
+    reverse_proxy n8n-main:5678 {
+        flush_interval -1
+    }
+}

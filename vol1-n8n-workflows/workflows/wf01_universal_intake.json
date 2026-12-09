@@ -1,0 +1,84 @@
+{
+  "name": "WF01 - Universal Webhook Intake",
+  "nodes": [
+    {
+      "name": "Webhook Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "intake/v1/events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "name": "Ack 202 Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [460, 300],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"accepted\",\"execution_id\":\"{{ $execution.id }}\"}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "name": "Normalize Contract",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 300],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "name": "event_id",
+              "type": "string",
+              "value": "={{ $json.body.event_id || $execution.id }}"
+            },
+            {
+              "name": "source",
+              "type": "string",
+              "value": "={{ ($json.body.source || 'unknown').trim().toLowerCase() }}"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Intake": {
+      "main": [
+        [
+          {
+            "node": "Ack 202 Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ack 202 Accepted": {
+      "main": [
+        [
+          {
+            "node": "Normalize Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

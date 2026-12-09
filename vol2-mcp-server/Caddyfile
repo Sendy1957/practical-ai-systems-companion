@@ -1,0 +1,7 @@
+{$MCP_DOMAIN:localhost} {
+    reverse_proxy mcp-ops:8000 {
+        # Critical for Streamable HTTP & SSE progress notifications:
+        # prevents Caddy from buffering chunked responses.
+        flush_interval -1
+    }
+}

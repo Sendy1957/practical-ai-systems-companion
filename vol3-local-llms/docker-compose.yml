@@ -1,0 +1,74 @@
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LOCAL_LLM_API_TOKEN: "${LOCAL_LLM_API_TOKEN}"
+      LOCAL_LLM_DOMAIN: "${LOCAL_LLM_DOMAIN:-localhost}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks:
+      - edge_net
+      - airgap_net
+
+  ollama:
+    image: ollama/ollama:0.6.2
+    restart: unless-stopped
+    environment:
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"
+      OLLAMA_NUM_PARALLEL: "2"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: "30m"
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./Modelfile.agent:/models/Modelfile.agent:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - airgap_net
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    restart: unless-stopped
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - airgap_net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.5.20
+    restart: unless-stopped
+    environment:
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      ENABLE_SIGNUP: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      OFFLINE_MODE: "true"
+    volumes:
+      - open_webui_data:/app/backend/data
+    depends_on:
+      - ollama
+    networks:
+      - airgap_net
+
+volumes:
+  caddy_data:
+  ollama_models:
+  qdrant_storage:
+  open_webui_data:
+
+networks:
+  edge_net:
+    driver: bridge
+  airgap_net:
+    driver: bridge
+    internal: true

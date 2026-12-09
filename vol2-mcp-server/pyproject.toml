@@ -1,0 +1,17 @@
+[project]
+name = "mcp-starter-server"
+version = "1.0.0"
+description = "Dual-transport hardened Python FastMCP starter from Model Context Protocol (MCP) in Practice"
+requires-python = ">=3.12"
+dependencies = [
+  "mcp[cli]>=1.6.0",
+  "pydantic>=2.9.0",
+  "httpx>=0.28.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "ruff>=0.8.0",
+]

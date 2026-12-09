@@ -1,0 +1,42 @@
+services:
+  mcp-ops:
+    image: python:3.12-slim
+    working_dir: /app
+    command: ["sh", "-c", "pip install --no-cache-dir mcp pydantic httpx && python server.py"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      MCP_TRANSPORT: "http"
+      MCP_SAFE_ROOT: "/data/workspace"
+      LOG_LEVEL: "INFO"
+    volumes:
+      - ./server.py:/app/server.py:ro
+      - mcp_ops_data:/data:ro
+    networks:
+      - ai_internal
+
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - mcp-ops
+    networks:
+      - ai_internal
+
+volumes:
+  mcp_ops_data:
+  caddy_data:
+
+networks:
+  ai_internal:
+    driver: bridge
